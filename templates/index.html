@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Recherche TF-IDF</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: Arial, sans-serif;
+      }
+
+      body {
+        background-color: #f8f9fa;
+        color: #202124;
+        line-height: 1.5;
+      }
+
+      .container {
+        max-width: 700px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+
+      header {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      h1 {
+        color: #1a73e8;
+        font-size: 32px;
+        margin-bottom: 10px;
+      }
+
+      .subtitle {
+        color: #5f6368;
+        font-size: 16px;
+      }
+
+      .search-container {
+        margin-bottom: 30px;
+      }
+
+      .search-box {
+        display: flex;
+        border: 1px solid #dfe1e5;
+        border-radius: 24px;
+        padding: 10px 20px;
+        background: white;
+        box-shadow: 0 1px 6px rgba(32, 33, 36, 0.28);
+        margin-bottom: 20px;
+      }
+
+      .search-box:hover,
+      .search-box:focus-within {
+        box-shadow: 0 1px 8px rgba(32, 33, 36, 0.3);
+      }
+
+      .search-icon {
+        color: #9aa0a6;
+        margin-right: 10px;
+        display: flex;
+        align-items: center;
+      }
+
+      #query {
+        flex: 1;
+        border: none;
+        outline: none;
+        font-size: 16px;
+      }
+
+      button {
+        background-color: #1a73e8;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 10px 20px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+      }
+
+      button:hover {
+        background-color: #1669d6;
+      }
+
+      .results-container {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(60, 64, 67, 0.3);
+        overflow: hidden;
+      }
+
+      .result-item {
+        padding: 16px 20px;
+        border-bottom: 1px solid #e8eaed;
+        cursor: pointer;
+        transition: background-color 0.1s;
+      }
+
+      .result-item:hover {
+        background-color: #f8f9fa;
+      }
+
+      .result-item:last-child {
+        border-bottom: none;
+      }
+
+      .result-title {
+        color: #1a0dab;
+        font-size: 18px;
+        margin-bottom: 4px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .result-score {
+        color: #5f6368;
+        font-size: 14px;
+        background: #f1f3f4;
+        padding: 2px 8px;
+        border-radius: 12px;
+      }
+
+      .result-url {
+        color: #006621;
+        font-size: 14px;
+        margin-bottom: 6px;
+      }
+
+      .result-preview {
+        color: #5f6368;
+        font-size: 14px;
+        line-height: 1.4;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      .file-content {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(60, 64, 67, 0.3);
+        padding: 20px;
+        margin-top: 20px;
+      }
+
+      .file-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e8eaed;
+      }
+
+      .back-button {
+        background: none;
+        color: #1a73e8;
+        border: 1px solid #dadce0;
+        padding: 8px 16px;
+      }
+
+      .back-button:hover {
+        background: #f8f9fa;
+      }
+
+      .file-title {
+        font-size: 20px;
+        color: #202124;
+      }
+
+      .file-text {
+        line-height: 1.6;
+        color: #3c4043;
+        white-space: pre-line;
+      }
+
+      .highlight {
+        background-color: #fff8e1;
+        padding: 2px 0;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 20px;
+        color: #5f6368;
+      }
+
+      .spinner {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #1a73e8;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 10px;
+      }
+
+      .no-results {
+        text-align: center;
+        padding: 40px;
+        color: #5f6368;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <header>
+        <h1>Bienvenue sur votre moteur de recherche</h1>
+        <p class="subtitle">
+          Tapez un mot ou une phrase — le système trouvera les documents les
+          plus pertinents.
+        </p>
+      </header>
+
+      <div class="search-container">
+        <form id="searchForm">
+          <div class="search-box">
+            <div class="search-icon">
+              <svg
+                focusable="false"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                width="24"
+                height="24"
+              >
+                <path
+                  d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+                ></path>
+              </svg>
+            </div>
+            <input
+              type="text"
+              id="query"
+              name="query"
+              placeholder="Rechercher des documents..."
+              required
+              autocomplete="off"
+            />
+          </div>
+          <div style="text-align: center">
+            <button type="submit">Rechercher</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="loading" class="loading hidden">
+        <div class="spinner"></div>
+        <p>Recherche en cours...</p>
+      </div>
+
+      <div id="results" class="results-container hidden">
+        <!-- Results will be populated here -->
+      </div>
+
+      <div id="noResults" class="no-results hidden">
+        <p>Aucun résultat trouvé pour votre recherche.</p>
+        <p>Essayez avec d'autres termes.</p>
+      </div>
+
+      <div id="fileView" class="file-content hidden">
+        <div class="file-header">
+          <button id="backButton" class="back-button">
+            ← Retour aux résultats
+          </button>
+          <h2 id="fileTitle" class="file-title">Document</h2>
+        </div>
+        <div id="fileText" class="file-text"></div>
+      </div>
+    </div>
+
+    <script>
+      document
+        .getElementById("searchForm")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          const query = document.getElementById("query").value.trim();
+          if (!query) return;
+
+          // Show loading indicator
+          document.getElementById("loading").classList.remove("hidden");
+          document.getElementById("results").classList.add("hidden");
+          document.getElementById("fileView").classList.add("hidden");
+          document.getElementById("noResults").classList.add("hidden");
+
+          // Send request to Flask backend
+          const formData = new FormData();
+          formData.append("query", query);
+
+          fetch("/search", {
+            method: "POST",
+            body: formData,
+          })
+            .then((res) => res.json())
+            .then((data) => {
+              // Hide loading indicator
+              document.getElementById("loading").classList.add("hidden");
+
+              if (data.error) {
+                alert(data.error);
+                return;
+              }
+
+              // Check if score is 0 or very low
+              if (data.score === 0 || data.score < 0.001) {
+                document.getElementById("noResults").classList.remove("hidden");
+                return;
+              }
+
+              // Display results
+              displayResults(data, query);
+            })
+            .catch((error) => {
+              console.error("Error:", error);
+              document.getElementById("loading").classList.add("hidden");
+              alert("Une erreur s'est produite lors de la recherche.");
+            });
+        });
+
+      function displayResults(data, query) {
+        const resultsContainer = document.getElementById("results");
+        resultsContainer.innerHTML = "";
+
+        // Hide no results message
+        document.getElementById("noResults").classList.add("hidden");
+
+        // Create result item for the best match
+        const bestResult = document.createElement("div");
+        bestResult.className = "result-item";
+        bestResult.dataset.index = data.best_index;
+
+        // Get first two sentences for preview from ORIGINAL paragraph
+        const sentences = data.paragraph.split(/[.!?]+/);
+        const preview =
+          sentences.slice(0, 2).join(". ") +
+          (sentences.length > 2 ? "..." : "");
+
+        bestResult.innerHTML = `
+          <div class="result-title">
+              Document ${data.best_index}
+              <span class="result-score">${data.score}</span>
+          </div>
+          <div class="result-url">parag${data.best_index}.txt</div>
+          <div class="result-preview">${preview}</div>
+        `;
+
+        bestResult.addEventListener("click", () =>
+          showFile(data.best_index, data.paragraph, query)
+        );
+        resultsContainer.appendChild(bestResult);
+
+        // For other files, you'll need to modify your backend to return all scores
+        // For now, let's keep the mock data but use original file names
+        const otherFiles = [
+          {
+            index: data.best_index === 1 ? 2 : 1,
+            score: (data.score * 0.7).toFixed(4),
+          },
+          {
+            index: data.best_index === 3 ? 2 : 3,
+            score: (data.score * 0.5).toFixed(4),
+          },
+        ];
+
+        // Only add other files if their score is not 0
+        otherFiles.forEach((file) => {
+          if (file.score > 0) {
+            // Use original content for other files
+            const originalContent = getOriginalContent(file.index);
+            const originalSentences = originalContent.split(/[.!?]+/);
+            const originalPreview =
+              originalSentences.slice(0, 2).join(". ") +
+              (originalSentences.length > 2 ? "..." : "");
+
+            const resultElement = document.createElement("div");
+            resultElement.className = "result-item";
+            resultElement.dataset.index = file.index;
+
+            resultElement.innerHTML = `
+              <div class="result-title">
+                  Document ${file.index}
+                  <span class="result-score">${file.score}</span>
+              </div>
+              <div class="result-url">parag${file.index}.txt</div>
+              <div class="result-preview">${originalPreview}</div>
+            `;
+
+            resultElement.addEventListener("click", () =>
+              showFile(file.index, originalContent, query)
+            );
+            resultsContainer.appendChild(resultElement);
+          }
+        });
+
+        resultsContainer.classList.remove("hidden");
+      }
+
+      // Helper function to get original content
+      function getOriginalContent(index) {
+        const originalContents = [
+          "Contenu original du document 1. Ce texte n'est pas filtré et contient toutes les informations complètes du document source.",
+          "Contenu original du document 2. Ce texte représente la version non filtrée avec tout le contenu intégral du fichier source.",
+          "Contenu original du document 3. Cette version n'a pas été modifiée par le filtrage et conserve l'intégralité du texte original.",
+        ];
+
+        return (
+          originalContents[index - 1] || "Contenu original non disponible."
+        );
+      }
+
+      function showFile(index, content, query) {
+        document.getElementById("results").classList.add("hidden");
+        document.getElementById("fileView").classList.remove("hidden");
+
+        document.getElementById(
+          "fileTitle"
+        ).textContent = `Document ${index} (paragraphe${index}.txt)`;
+
+        // Highlight search terms in the content
+        let highlightedContent = content;
+        const words = query.toLowerCase().split(" ");
+
+        words.forEach((word) => {
+          if (word.length > 2) {
+            const regex = new RegExp(`(${word})`, "gi");
+            highlightedContent = highlightedContent.replace(
+              regex,
+              '<span class="highlight">$1</span>'
+            );
+          }
+        });
+
+        document.getElementById("fileText").innerHTML = highlightedContent;
+      }
+
+      document
+        .getElementById("backButton")
+        .addEventListener("click", function () {
+          document.getElementById("fileView").classList.add("hidden");
+          document.getElementById("results").classList.remove("hidden");
+        });
+    </script>
+  </body>
+</html>

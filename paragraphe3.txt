@@ -1,0 +1,11 @@
+Pour le web :
+Sur le web, l’intelligence artificielle révolutionne les moteurs
+ de recherche et les systèmes de recommandation. Les algorithmes 
+ d’IA analysent le contenu des pages, les mots-clés et même le 
+ comportement des utilisateurs afin d’indexer et de classer les sites 
+ de manière plus pertinente. Grâce à des techniques comme le traitement 
+ automatique du langage naturel (NLP) et l’apprentissage automatique, les 
+ systèmes d’indexation web peuvent comprendre le contexte d’un texte, 
+ détecter les thèmes principaux et proposer des résultats de recherche 
+ personnalisés. Cela permet une navigation plus fluide et une meilleure 
+ accessibilité à l’information, même dans des bases de données massives.
